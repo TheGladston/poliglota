@@ -214,8 +214,8 @@
         // Estado de "Pausa Manual" (Smart Pause)
         // Como o pause nativo é bugado para vozes neurais, usamos cancel() + offset
         let isSmartPaused = false;
-        let currentTextOffset = 0; // Onde começamos a ler o chunk atual
-        let lastCharIndex = 0;     // Onde paramos dentro do chunk atual
+        let currentTextOffset = 0;
+        let lastCharIndex = 0;
 
         // Elementos DOM
         const els = {
@@ -258,7 +258,7 @@
             const savedVoice = els.voice.value;
 
             voices = synth.getVoices();
-            if(!voices.length) return; // Se ainda estiver vazio, espera
+            if(!voices.length) return;
 
             const uniqueLangs = [...new Set(voices.map(v => v.lang))].sort();
             const langNames = window.Intl ? new Intl.DisplayNames(['pt'], { type: 'language' }) : null;
@@ -306,7 +306,7 @@
         if (speechSynthesis.onvoiceschanged !== undefined) {
             speechSynthesis.onvoiceschanged = loadVoices;
         }
-        setTimeout(loadVoices, 100); // Trigger inicial
+        setTimeout(loadVoices, 100);
 
         els.lang.addEventListener('change', () => updateVoiceList());
 
@@ -332,7 +332,7 @@
         // --- Core Engine ---
 
         function startSpeaking() {
-            stopSpeaking(true); // Reset total
+            stopSpeaking(true); 
 
             const text = els.textInput.value.trim();
             if (!text) return;
@@ -340,7 +340,7 @@
             updateUIState('playing');
             prepareReadingMode(text);
             
-            currentTextOffset = 0; // Começar do zero
+            currentTextOffset = 0;
             speakChunk(text, 0);
         }
 
