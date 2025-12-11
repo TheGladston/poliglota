@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="transition-colors duration-300">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Poliglota 2.0 - Leitor Neural</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+    
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#2563eb", 
+                        "primary-hover": "#1d4ed8",
+                        "background-light": "#f8fafc",
+                        "background-dark": "#0f172a",
+                        "surface-light": "#ffffff",
+                        "surface-dark": "#1e293b",
+                        "text-light": "#334155",
+                        "text-dark": "#e2e8f0",
+                        "border-light": "#e2e8f0",
+                        "border-dark": "#334155",
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                        body: ["Inter", "sans-serif"],
+                    },
+                },
+            },
+        };
+    </script>
+
+    <style>
+        /* Remove setas padrão dos navegadores (Correção das Setas Duplas) */
+        select {
+            -webkit-appearance: none !important;
+            -moz-appearance: none !important;
+            appearance: none !important;
+            background-image: none !important;
+        }
+
+        /* Estilos personalizados para o Slider */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -8px; 
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+        .dark input[type=range]::-webkit-slider-runnable-track {
+            background: #475569;
+        }
+        
+        /* Highlight da leitura */
+        .highlight-active {
+            background-color: #facc15;
+            color: #000;
+            border-radius: 4px;
+            padding: 0 2px;
+            box-shadow: 0 0 0 2px #facc15;
+        }
+        
+        /* Scrollbar suave */
+        textarea::-webkit-scrollbar, div::-webkit-scrollbar {
+            width: 8px;
+        }
+        textarea::-webkit-scrollbar-track, div::-webkit-scrollbar-track {
+            background: transparent; 
+        }
+        textarea::-webkit-scrollbar-thumb, div::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1; 
+            border-radius: 20px;
+        }
+        .dark textarea::-webkit-scrollbar-thumb, .dark div::-webkit-scrollbar-thumb {
+            background-color: #475569; 
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-body min-h-screen flex flex-col transition-colors duration-300">
+
+    <header class="w-full py-6 px-4 sm:px-8 border-b border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark bg-opacity-80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-primary/10 p-2 rounded-lg">
+                    <span class="material-icons-round text-primary text-3xl">record_voice_over</span>
+                </div>
+                <h1 class="text-2xl font-bold text-primary tracking-tight">Poliglota 2.0</h1>
+            </div>
+            <button aria-label="Toggle dark mode" class="p-2 rounded-full text-text-light dark:text-text-dark hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors" onclick="document.documentElement.classList.toggle('dark')">
+                <span class="material-icons-round dark:hidden">dark_mode</span>
+                <span class="material-icons-round hidden dark:inline">light_mode</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-4xl mx-auto p-4 sm:p-8">
+        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-xl dark:shadow-slate-900/50 p-6 sm:p-10 border border-border-light dark:border-border-dark transition-all duration-300">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="group">
+                    <label class="block text-sm font-semibold text-text-light dark:text-slate-400 mb-2 ml-1">Idioma</label>
+                    <div class="relative">
+                        <select id="language" class="w-full bg-slate-50 dark:bg-slate-800 border border-border-light dark:border-border-dark text-text-light dark:text-text-dark text-base rounded-xl px-4 py-3 cursor-pointer transition-colors hover:border-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+                            </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-text-light dark:text-slate-400">
+                            <span class="material-icons-round">expand_more</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="group">
+                    <label class="block text-sm font-semibold text-text-light dark:text-slate-400 mb-2 ml-1">Voz</label>
+                    <div class="relative">
+                        <select id="voice" class="w-full bg-slate-50 dark:bg-slate-800 border border-border-light dark:border-border-dark text-text-light dark:text-text-dark text-base rounded-xl px-4 py-3 cursor-pointer transition-colors hover:border-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+                            </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-text-light dark:text-slate-400">
+                            <span class="material-icons-round">expand_more</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-5 mb-8 border border-border-light dark:border-border-dark">
+                <div class="flex justify-between items-center mb-4">
+                    <div class="flex items-center gap-2 text-text-light dark:text-slate-300 font-medium">
+                        <span class="material-icons-round text-primary text-xl">speed</span>
+                        <span>Velocidade</span>
+                    </div>
+                    <span class="bg-white dark:bg-slate-700 px-3 py-1 rounded-md text-sm font-bold text-primary shadow-sm border border-slate-100 dark:border-slate-600" id="rate-value">1.0x</span>
+                </div>
+                <div class="relative w-full h-6 flex items-center">
+                    <input id="rate" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700" max="2.0" min="0.5" step="0.1" type="range" value="1.0"/>
+                </div>
+                <div class="flex justify-between text-xs text-slate-400 mt-2 px-1 font-medium">
+                    <span>Lento (0.5x)</span>
+                    <span>Normal (1.0x)</span>
+                    <span>Rápido (2.0x)</span>
+                </div>
+            </div>
+
+            <div class="flex justify-center gap-4 mb-8" id="controls-container">
+                <button id="btn-play" class="flex items-center gap-2 bg-primary hover:bg-primary-hover text-white px-8 py-3 rounded-full shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transform hover:-translate-y-0.5 transition-all duration-200 font-semibold text-lg w-full sm:w-auto justify-center">
+                    <span class="material-icons-round text-2xl">play_arrow</span>
+                    <span>Ler Texto</span>
+                </button>
+
+                <button id="btn-pause" class="hidden flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-8 py-3 rounded-full shadow-lg shadow-amber-500/30 hover:shadow-amber-500/50 transform hover:-translate-y-0.5 transition-all duration-200 font-semibold text-lg w-full sm:w-auto justify-center">
+                    <span class="material-icons-round text-2xl">pause</span>
+                    <span>Pausar</span>
+                </button>
+
+                <button id="btn-resume" class="hidden flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-3 rounded-full shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 transform hover:-translate-y-0.5 transition-all duration-200 font-semibold text-lg w-full sm:w-auto justify-center">
+                    <span class="material-icons-round text-2xl">play_arrow</span>
+                    <span>Continuar</span>
+                </button>
+
+                <button id="btn-stop" class="hidden flex items-center gap-2 bg-rose-500 hover:bg-rose-600 text-white px-8 py-3 rounded-full shadow-lg shadow-rose-500/30 hover:shadow-rose-500/50 transform hover:-translate-y-0.5 transition-all duration-200 font-semibold text-lg w-full sm:w-auto justify-center">
+                    <span class="material-icons-round text-2xl">stop</span>
+                    <span>Parar</span>
+                </button>
+            </div>
+
+            <div class="relative group">
+                <label class="sr-only" for="text-input">Texto para leitura</label>
+                
+                <textarea id="text-input" class="w-full h-64 p-6 bg-slate-50 dark:bg-slate-800/50 border border-border-light dark:border-border-dark rounded-xl text-lg text-text-light dark:text-text-dark placeholder-slate-400 focus:bg-white dark:focus:bg-slate-800 outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-y leading-relaxed" placeholder="Cole seu texto aqui ou comece a digitar..."></textarea>
+                
+                <div id="reading-display" class="hidden w-full h-64 p-6 bg-white dark:bg-slate-800 border border-border-light dark:border-border-dark rounded-xl text-lg text-text-light dark:text-text-dark overflow-y-auto whitespace-pre-wrap leading-relaxed"></div>
+
+                <div class="absolute bottom-4 right-4 flex items-center gap-2 z-10">
+                    <button id="btn-clear" class="p-2 text-slate-400 hover:text-rose-500 hover:bg-white dark:hover:bg-slate-700 rounded-lg transition-colors" title="Limpar texto">
+                        <span class="material-icons-round text-xl">delete_outline</span>
+                    </button>
+                    <button id="btn-copy" class="p-2 text-slate-400 hover:text-primary hover:bg-white dark:hover:bg-slate-700 rounded-lg transition-colors" title="Copiar texto">
+                        <span class="material-icons-round text-xl">content_copy</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-12 text-center text-slate-400 dark:text-slate-600 text-sm">
+            <p>© 2023 Poliglota 2.0. Todos os direitos reservados.</p>
+        </footer>
+    </main>
+
+    <script>
+        // --- Globals ---
+        const synth = window.speechSynthesis;
+        let currentUtterance = null;
+        let voices = [];
+        let keepAliveInterval = null; 
+        
+        // Estado de "Pausa Manual" (Smart Pause)
+        // Como o pause nativo é bugado para vozes neurais, usamos cancel() + offset
+        let isSmartPaused = false;
+        let currentTextOffset = 0; // Onde começamos a ler o chunk atual
+        let lastCharIndex = 0;     // Onde paramos dentro do chunk atual
+
+        // Elementos DOM
+        const els = {
+            lang: document.getElementById('language'),
+            voice: document.getElementById('voice'),
+            rate: document.getElementById('rate'),
+            rateVal: document.getElementById('rate-value'),
+            textInput: document.getElementById('text-input'),
+            readingDisplay: document.getElementById('reading-display'),
+            btnPlay: document.getElementById('btn-play'),
+            btnPause: document.getElementById('btn-pause'),
+            btnResume: document.getElementById('btn-resume'),
+            btnStop: document.getElementById('btn-stop'),
+            btnClear: document.getElementById('btn-clear'),
+            btnCopy: document.getElementById('btn-copy')
+        };
+
+        // --- UI Events ---
+        els.rate.addEventListener('input', () => els.rateVal.textContent = els.rate.value + 'x');
+
+        els.btnClear.addEventListener('click', () => {
+            if(!synth.speaking && !isSmartPaused) {
+                els.textInput.value = '';
+                els.textInput.focus();
+            }
+        });
+
+        els.btnCopy.addEventListener('click', () => {
+            els.textInput.select();
+            document.execCommand('copy');
+            const originalIcon = els.btnCopy.innerHTML;
+            els.btnCopy.innerHTML = '<span class="material-icons-round text-xl text-green-500">check</span>';
+            setTimeout(() => els.btnCopy.innerHTML = originalIcon, 1500);
+        });
+
+        // --- Gerenciamento de Vozes ---
+        function loadVoices() {
+            // Salvar seleção atual para não resetar se a lista recarregar durante a fala
+            const savedLang = els.lang.value;
+            const savedVoice = els.voice.value;
+
+            voices = synth.getVoices();
+            if(!voices.length) return; // Se ainda estiver vazio, espera
+
+            const uniqueLangs = [...new Set(voices.map(v => v.lang))].sort();
+            const langNames = window.Intl ? new Intl.DisplayNames(['pt'], { type: 'language' }) : null;
+
+            els.lang.innerHTML = '';
+            uniqueLangs.forEach(lang => {
+                const option = document.createElement('option');
+                option.value = lang;
+                let label = lang;
+                if (langNames) {
+                    try { label = `${langNames.of(lang.split('-')[0])} (${lang})`; } catch(e){}
+                }
+                option.textContent = label;
+                els.lang.appendChild(option);
+            });
+
+            // Restaurar seleção ou definir padrão
+            if (savedLang && [...els.lang.options].some(o => o.value === savedLang)) {
+                els.lang.value = savedLang;
+            } else {
+                const defaultLang = uniqueLangs.find(l => l === 'pt-BR') || 'en-US';
+                if ([...els.lang.options].some(o => o.value === defaultLang)) els.lang.value = defaultLang;
+            }
+
+            updateVoiceList(savedVoice);
+        }
+
+        function updateVoiceList(preferredVoice = null) {
+            const selectedLang = els.lang.value;
+            els.voice.innerHTML = '';
+            const filteredVoices = voices.filter(v => v.lang === selectedLang);
+            
+            filteredVoices.forEach(v => {
+                const option = document.createElement('option');
+                option.value = v.name;
+                option.textContent = `${v.name} ${v.default ? '(Padrão)' : ''}`;
+                els.voice.appendChild(option);
+            });
+
+            if (preferredVoice && filteredVoices.some(v => v.name === preferredVoice)) {
+                els.voice.value = preferredVoice;
+            }
+        }
+
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        setTimeout(loadVoices, 100); // Trigger inicial
+
+        els.lang.addEventListener('change', () => updateVoiceList());
+
+        // --- Watchdog (Anti-Congelamento Automático) ---
+        // Usado apenas para manter o navegador acordado durante leitura contínua
+        function startWatchdog() {
+            stopWatchdog(); 
+            keepAliveInterval = setInterval(() => {
+                if (synth.speaking && !synth.paused && !isSmartPaused) {
+                    synth.pause();
+                    synth.resume();
+                }
+            }, 8000); 
+        }
+
+        function stopWatchdog() {
+            if (keepAliveInterval) {
+                clearInterval(keepAliveInterval);
+                keepAliveInterval = null;
+            }
+        }
+
+        // --- Core Engine ---
+
+        function startSpeaking() {
+            stopSpeaking(true); // Reset total
+
+            const text = els.textInput.value.trim();
+            if (!text) return;
+
+            updateUIState('playing');
+            prepareReadingMode(text);
+            
+            currentTextOffset = 0; // Começar do zero
+            speakChunk(text, 0);
+        }
+
+        function speakChunk(fullText, startIndex) {
+            // Corta o texto para começar de onde parou
+            const textToSpeak = fullText.substring(startIndex);
+            if (!textToSpeak.trim()) {
+                stopSpeaking();
+                return;
+            }
+
+            // Cancelar qualquer coisa anterior antes de começar novo chunk
+            synth.cancel();
+
+            currentUtterance = new SpeechSynthesisUtterance(textToSpeak);
+            
+            const selectedVoiceName = els.voice.value;
+            const voice = voices.find(v => v.name === selectedVoiceName);
+            if (voice) currentUtterance.voice = voice;
+            
+            currentUtterance.rate = parseFloat(els.rate.value);
+
+            // Boundary Event
+            currentUtterance.onboundary = (event) => {
+                // Atualiza onde estamos no chunk atual
+                lastCharIndex = event.charIndex;
+                // Calcula posição global (offset inicial + posição atual no chunk)
+                const globalIndex = startIndex + event.charIndex;
+                highlightWord(globalIndex, event.charLength, fullText);
+            };
+
+            currentUtterance.onend = () => {
+                // Se não foi uma pausa manual, acabou mesmo
+                if (!isSmartPaused) {
+                    stopSpeaking();
+                }
+            };
+
+            currentUtterance.onerror = (e) => {
+                console.warn("Speech Error:", e);
+                if (e.error !== 'interrupted' && e.error !== 'canceled') {
+                    stopSpeaking();
+                }
+            };
+
+            synth.speak(currentUtterance);
+            startWatchdog();
+        }
+
+        function highlightWord(index, length, fullText) {
+            // Evita erros se indices vierem estranhos
+            if (index < 0 || index >= fullText.length) return;
+
+            const before = fullText.substring(0, index);
+            const word = fullText.substring(index, index + length);
+            const after = fullText.substring(index + length);
+
+            // Usar requestAnimationFrame para performance
+            requestAnimationFrame(() => {
+                els.readingDisplay.innerHTML = 
+                    escapeHtml(before) + 
+                    `<span class="highlight-active">${escapeHtml(word)}</span>` + 
+                    escapeHtml(after);
+                    
+                const activeSpan = document.querySelector('.highlight-active');
+                if (activeSpan) {
+                    activeSpan.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function prepareReadingMode(text) {
+            els.textInput.classList.add('hidden');
+            els.readingDisplay.classList.remove('hidden');
+            els.readingDisplay.textContent = text; 
+        }
+
+        function restoreEditMode() {
+            els.textInput.classList.remove('hidden');
+            els.readingDisplay.classList.add('hidden');
+            stopWatchdog();
+            isSmartPaused = false;
+            currentUtterance = null;
+        }
+
+        // --- Controles Inteligentes (Smart Pause) ---
+
+        function pauseSpeaking() {
+            if (synth.speaking) {
+                // 1. Marca flag para onEnd não resetar tudo
+                isSmartPaused = true;
+                // 2. Para o áudio (Browser acha que é Stop, mas nós sabemos que é Pause)
+                stopWatchdog();
+                synth.cancel(); 
+                // 3. Atualiza UI
+                updateUIState('paused');
+                // NOTA: lastCharIndex já foi salvo pelo último onboundary
+            }
+        }
+
+        function resumeSpeaking() {
+            if (isSmartPaused) {
+                isSmartPaused = false;
+                // Retoma a partir do último ponto conhecido
+                // offset + lastCharIndex = Ponto Global onde parou
+                const fullText = els.textInput.value.trim();
+                const resumeIndex = currentTextOffset + lastCharIndex;
+                
+                // Atualiza o offset para o novo chunk
+                currentTextOffset = resumeIndex;
+                
+                updateUIState('playing');
+                speakChunk(fullText, resumeIndex);
+            }
+        }
+
+        function stopSpeaking(fullReset = false) {
+            stopWatchdog();
+            synth.cancel();
+            isSmartPaused = false;
+            currentUtterance = null;
+            if (!fullReset) restoreEditMode();
+            updateUIState('stopped');
+        }
+
+        // --- Gerenciamento da UI (Tailwind) ---
+
+        function updateUIState(state) {
+            // Helper para esconder/mostrar
+            const show = (el) => { el.classList.remove('hidden'); el.classList.add('flex'); };
+            const hide = (el) => { el.classList.add('hidden'); el.classList.remove('flex'); };
+
+            hide(els.btnPlay); hide(els.btnPause); hide(els.btnResume); hide(els.btnStop);
+
+            if (state === 'playing') {
+                show(els.btnPause);
+                show(els.btnStop);
+            } else if (state === 'paused') {
+                show(els.btnResume);
+                show(els.btnStop);
+            } else {
+                show(els.btnPlay);
+            }
+        }
+
+        els.btnPlay.addEventListener('click', startSpeaking);
+        els.btnPause.addEventListener('click', pauseSpeaking);
+        els.btnResume.addEventListener('click', resumeSpeaking);
+        els.btnStop.addEventListener('click', () => stopSpeaking(false));
+        
+        window.onbeforeunload = () => {
+            synth.cancel();
+            stopWatchdog();
+        };
+    </script>
+</body>
+</html>
